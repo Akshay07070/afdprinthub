@@ -1,0 +1,6 @@
+node_modules/
+uploads/
+qr-orders.json
+qr-settings.json
+*.tmp
+.env
