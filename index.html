@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scan &amp; Print Upload</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      max-width: 460px;
+      margin: 14px auto;
+      padding: 12px;
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.1);
+    }
+    .head {
+      background: linear-gradient(135deg, #0f172a, #1d4ed8);
+      color: #fff;
+      padding: 18px;
+    }
+    .head h2 { margin: 0; font-size: 20px; }
+    .head p { margin: 4px 0 0; font-size: 12.5px; color: #dbeafe; }
+    form { padding: 16px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: block; margin-top: 8px; font-weight: 700; font-size: 12.5px; }
+    input, select, button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 4px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      font-size: 14px;
+    }
+    button {
+      background: #1d4ed8;
+      color: #fff;
+      border: none;
+      font-weight: 700;
+      margin-top: 14px;
+      cursor: pointer;
+      font-size: 15px;
+    }
+    button:disabled { background: #93c5fd; cursor: not-allowed; }
+    .box {
+      margin: 0 16px 16px;
+      padding: 14px;
+      background: #eff6ff;
+      border-radius: 10px;
+      display: none;
+      text-align: center;
+    }
+    .token { font-size: 32px; font-weight: 800; color: #1d4ed8; margin: 4px 0; }
+    .err { background: #fef2f2; color: #b91c1c; }
+    .upi-btn {
+      display: inline-block;
+      margin: 8px 0;
+      padding: 10px 16px;
+      background: #16a34a;
+      color: #fff;
+      text-decoration: none;
+      border-radius: 8px;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="head">
+      <h2 id="shopTitle">Scan &amp; Print Upload</h2>
+      <p>File bhejein aur Cash ya Online (UPI) pay karein</p>
+    </div>
+
+    <form id="printForm" autocomplete="off">
+      <label>1. File Chunein (PDF / JPG / PNG, max 20 MB)</label>
+      <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required />
+
+      <div class="grid">
+        <div>
+          <label>Naam (optional)</label>
+          <input name="customerName" maxlength="60" placeholder="Apna naam" />
+        </div>
+        <div>
+          <label>Mobile (optional)</label>
+          <input name="phone" type="tel" pattern="[0-9]{10}" maxlength="10" placeholder="10-digit number" />
+        </div>
+      </div>
+
+      <div class="grid">
+        <div>
+          <label>Print Type</label>
+          <select name="colorType" id="colorType">
+            <option value="bw">Black &amp; White</option>
+            <option value="color">Color</option>
+          </select>
+        </div>
+        <div>
+          <label>Sides</label>
+          <select name="sides" id="sides">
+            <option value="single">Single Side</option>
+            <option value="double">Double Side</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div>
+          <label>Pages</label>
+          <input type="number" name="pages" id="pages" value="1" min="1" max="500" required />
+        </div>
+        <div>
+          <label>Copies</label>
+          <input type="number" name="copies" id="copies" value="1" min="1" max="100" required />
+        </div>
+      </div>
+
+      <div class="grid">
+        <div>
+          <label>Paper Size</label>
+          <select name="paperSize">
+            <option value="A4">A4</option>
+            <option value="Legal">Legal</option>
+            <option value="Photo">Photo</option>
+          </select>
+        </div>
+        <div>
+          <label>Payment</label>
+          <select name="paymentMethod">
+            <option value="CASH">Cash at Counter</option>
+            <option value="ONLINE">Pay Online (UPI)</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="submit" id="submitBtn">Send Print (₹2)</button>
+    </form>
+    <div id="result" class="box"></div>
+  </div>
+
+  <script>
+    const API_BASE = "";
+    const BASE = API_BASE || (location.protocol.startsWith('http') ? location.origin : '');
+    let rates = { bwSingle: 2, bwDouble: 3, colorSingle: 10, colorDouble: 18 };
+    let lastOrderId = '';
+    let lastUtrToken = '';
+    const btn = document.getElementById('submitBtn');
+    const box = document.getElementById('result');
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function updateTotal() {
+      const color = document.getElementById('colorType').value;
+      const sides = document.getElementById('sides').value;
+      const pages = Math.min(500, Math.max(1, parseInt(document.getElementById('pages').value, 10) || 1));
+      const copies = Math.min(100, Math.max(1, parseInt(document.getElementById('copies').value, 10) || 1));
+      let perPage = rates.bwSingle;
+      if (color === 'bw' && sides === 'double') perPage = rates.bwDouble;
+      if (color === 'color' && sides === 'single') perPage = rates.colorSingle;
+      if (color === 'color' && sides === 'double') perPage = rates.colorDouble;
+      btn.textContent = 'Send Print (₹' + (pages * copies * perPage) + ')';
+    }
+
+    fetch(BASE + '/api/qr/settings')
+      .then((r) => r.json())
+      .then((s) => {
+        if (s && s.shopName) document.getElementById('shopTitle').textContent = s.shopName;
+        if (s && s.rates) rates = s.rates;
+        updateTotal();
+      })
+      .catch(() => updateTotal());
+
+    ['colorType', 'sides', 'pages', 'copies'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', updateTotal);
+      document.getElementById(id).addEventListener('change', updateTotal);
+    });
+
+    async function saveUtr() {
+      const utr = document.getElementById('utrInput').value.trim();
+      const msg = document.getElementById('utrMsg');
+      if (!utr) return;
+      const res = await fetch(BASE + '/api/qr/orders/' + encodeURIComponent(lastOrderId) + '/utr', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ utr, utrToken: lastUtrToken }),
+      });
+      const data = await res.json();
+      msg.style.color = res.ok ? '#15803d' : '#b91c1c';
+      msg.textContent = res.ok ? 'UTR save ho gaya! Counter par verify ho jayega.' : (data.error || 'UTR save nahi hua.');
+    }
+
+    document.getElementById('printForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      btn.disabled = true;
+      btn.textContent = 'Sending...';
+      box.className = 'box';
+      box.style.display = 'none';
+
+      try {
+        const res = await fetch(BASE + '/api/qr/orders', {
+          method: 'POST',
+          body: new FormData(e.target),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Order submit nahi hua.');
+
+        lastOrderId = data.order.id;
+        lastUtrToken = data.utrToken || '';
+
+        let html = '<div style="font-size:12.5px;color:#475569;">Counter par yeh Token batayein</div>';
+        html += '<div class="token">#' + esc(data.order.token) + '</div>';
+        html += '<p style="margin:6px 0;">Total: <b>₹' + esc(data.order.amount) + '</b> (' + esc(data.order.paymentMethod) + ')</p>';
+        if (data.upiQrDataUrl) {
+          html += '<img src="' + data.upiQrDataUrl + '" width="190" /><br/>';
+          html += '<a class="upi-btn" href="' + esc(data.upiLink) + '">Pay with UPI App</a>';
+          html += '<input id="utrInput" placeholder="UTR / Transaction ID (optional)" />';
+          html += '<button type="button" id="utrBtn">Submit UTR</button>';
+          html += '<p id="utrMsg" style="font-size:13px;"></p>';
+        } else {
+          html += '<p>Print lete waqt counter par cash pay karein.</p>';
+        }
+        box.innerHTML = html;
+        const utrBtn = document.getElementById('utrBtn');
+        if (utrBtn) utrBtn.addEventListener('click', saveUtr);
+        box.style.display = 'block';
+      } catch (err) {
+        box.className = 'box err';
+        box.innerHTML = '<b>Error:</b> ' + esc(err.message);
+        box.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        updateTotal();
+      }
+    });
+  </script>
+</body>
+</html>
