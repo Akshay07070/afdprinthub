@@ -13,23 +13,30 @@ const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
 const BACKEND_URL = (
   process.env.SITE_BASE_URL ||
-  'https://cubic-mediumorchid-mule-83.hostingersite.com'
+  'https://hostingersite.com'
 ).trim().replace(/\/+$/, '');
-const CUSTOMER_URL = 'https://cubic-mediumorchid-mule-83.hostingersite.com/qr-print';
+const CUSTOMER_URL = 'https://hostingersite.com/qr-print';
 const GITHUB_ORIGIN = (
   process.env.GITHUB_ORIGIN || 'https://github.io'
 ).trim().replace(/\/+$/, '');
 const ALLOWED_ORIGINS = new Set([GITHUB_ORIGIN, BACKEND_URL]);
 
 const INDEX_FILE = path.join(__dirname, 'index.html');
-const UPLOAD_DIR = path.join(__dirname, 'uploads', 'qr-prints');
-const DATA_FILE = path.join(__dirname, 'qr-orders.json');
-const SETTINGS_FILE = path.join(__dirname, 'qr-settings.json');
-const SHOPS_FILE = path.join(__dirname, 'qr-shops.json');
-const PLANS_FILE = path.join(__dirname, 'qr-plans.json');
+const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(__dirname, '..', 'printdesk-data'));
+fs.mkdirSync(DATA_DIR, { recursive: true });
+const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
+const DATA_FILE = path.join(DATA_DIR, 'qr-orders.json');
+const SETTINGS_FILE = path.join(DATA_DIR, 'qr-settings.json');
+const SHOPS_FILE = path.join(DATA_DIR, 'qr-shops.json');
+const PLANS_FILE = path.join(DATA_DIR, 'qr-plans.json');
 
-const ADMIN_KEY = (process.env.ADMIN_KEY || 'd2077f24e8ffbf94fbed2d4b0e40c5b1').trim();
-const AUTO_PAID_SECRET = (process.env.AUTO_PAID_SECRET || '533d09fe10e3264b5736b698e29518ba5').trim();
+const SECRET_FILE = path.join(DATA_DIR, '.runtime-secrets.json');
+const savedSecrets = fs.existsSync(SECRET_FILE) ? JSON.parse(fs.readFileSync(SECRET_FILE, 'utf8')) : {};
+const ADMIN_KEY = (process.env.ADMIN_KEY || savedSecrets.adminKey || crypto.randomBytes(16).toString('hex')).trim();
+const AUTO_PAID_SECRET = (process.env.AUTO_PAID_SECRET || savedSecrets.autoPaidSecret || crypto.randomBytes(16).toString('hex')).trim();
+if (!savedSecrets.adminKey || !savedSecrets.autoPaidSecret) {
+  fs.writeFileSync(SECRET_FILE, JSON.stringify({ adminKey: ADMIN_KEY, autoPaidSecret: AUTO_PAID_SECRET }, null, 2));
+}
 const ALLOW_REMOTE_ADMIN = process.env.ALLOW_REMOTE_ADMIN !== 'false';
 
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
@@ -57,16 +64,28 @@ if (!fs.existsSync(PLANS_FILE)) {
 }
 if (!fs.existsSync(SHOPS_FILE)) {
   const s = readJson(SETTINGS_FILE);
-  writeJson(SHOPS_FILE, [{
-    slug: 'afd-hub',
-    shopName: s.shopName || 'AFD Hub Print Center',
-    upiId: s.upiId || '',
-    ownerKey: 'afd-owner-1001',
-    plan: 'yearly',
-    active: true,
-    expiresAt: new Date(Date.now() + 365 * 86400000).toISOString(),
-    rates: s.rates || { bwSingle: 2, bwDouble: 3, colorSingle: 10, colorDouble: 18 },
-  }]);
+  writeJson(SHOPS_FILE, [
+    {
+      slug: 'afd-hub',
+      shopName: s.shopName || 'AFD Hub Print Center',
+      upiId: s.upiId || '',
+      ownerKey: process.env.AFD_OWNER_KEY || 'afd-owner-1001',
+      plan: 'yearly',
+      active: true,
+      expiresAt: new Date(Date.now() + 365 * 86400000).toISOString(),
+      rates: s.rates || { bwSingle: 2, bwDouble: 3, colorSingle: 10, colorDouble: 18 },
+    },
+    {
+      slug: 'abc',
+      shopName: 'abc',
+      upiId: '8007682488@ybl',
+      ownerKey: process.env.ABC_OWNER_KEY || 'abc-123',
+      plan: 'trial',
+      active: true,
+      expiresAt: new Date(Date.now() + 30 * 86400000).toISOString(),
+      rates: { bwSingle: 2, bwDouble: 3, colorSingle: 10, colorDouble: 18 },
+    },
+  ]);
 }
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => (
@@ -253,6 +272,19 @@ app.get('/api/qr/settings', (_, res) => { const s = readJson(SETTINGS_FILE); res
 app.post('/api/qr/orders', (req, res) => { const s = readJson(SETTINGS_FILE); saveOrder({ req, shopSlug: 'afd-hub', shopUpi: s.upiId, rates: s.rates, res }); });
 app.get('/api/qr/orders/:id/status', (req, res) => { const o = readJson(DATA_FILE).find((x) => x.id === req.params.id); if (!o) return res.status(404).end(); res.json({ paymentStatus: o.paymentStatus, printStatus: o.printStatus }); });
 
+
+app.post('/api/qr/orders/:id/utr', (req, res) => {
+  const utr = String(req.body?.utr || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 24);
+  if (utr.length < 6) return res.status(400).json({ error: 'Valid UTR / Ref number daalein' });
+  const list = readJson(DATA_FILE);
+  const o = list.find((x) => x.id === req.params.id);
+  if (!o) return res.status(404).json({ error: 'Order nahi mila' });
+  o.utr = utr;
+  if (o.paymentStatus === 'PENDING') o.paymentStatus = 'VERIFYING';
+  writeJson(DATA_FILE, list);
+  res.json({ success: true, paymentStatus: o.paymentStatus, utr });
+});
+
 app.get('/qr-pay/:id', async (req, res) => {
   const o = readJson(DATA_FILE).find((x) => x.id === req.params.id);
   if (!o) return res.status(404).send('Order not found');
@@ -264,7 +296,7 @@ app.get('/qr-pay/:id', async (req, res) => {
   const links = upiLinksFor({ upiId, shopName, amount: o.amount, token: o.token });
   const qr = await QRCode.toDataURL(links.upi, { width: 240, margin: 2 });
   res.setHeader('Cache-Control', 'no-store');
-  res.type('html').send(`<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pay ₹${esc(Number(o.amount).toFixed(2))}</title><style>*{box-sizing:border-box}body{margin:0;padding:16px;background:#f2f6f5;font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}.card{background:#fff;padding:24px;border-radius:20px;text-align:center;max-width:390px;width:100%}.apps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.a{display:block;padding:12px;border-radius:10px;color:#fff;text-decoration:none;font-weight:800;font-size:14px}.pp{background:#5f259f}.gp{background:#1a73e8}.pt{background:#0284c7}.up{background:#0f766e}</style></head><body><div class="card"><div>${esc(shopName)} • Token</div><h1 style="margin:4px 0;color:#0f766e">#${esc(o.token)}</h1><p><b>₹${esc(Number(o.amount).toFixed(2))}</b></p><img src="${qr}" style="width:205px;height:205px"><p style="font-size:12.5px">UPI: <b>${esc(upiId)}</b></p><div class="apps"><a class="a pp" id="bPp" href="#">PhonePe</a><a class="a gp" id="bGp" href="#">GPay</a><a class="a pt" id="bPt" href="#">Paytm</a><a class="a up" href="${esc(links.upi)}">Any UPI</a></div><button id="dn" style="width:100%;margin-top:10px;padding:12px;border:0;border-radius:10px;background:#10231e;color:#fff;font-weight:700">Payment Ho Gaya</button></div><script>const L=${JSON.stringify(links)},isA=/Android/i.test(navigator.userAgent);bPp.href=isA?L.phonepeIntent:L.phonepe;bGp.href=isA?L.gpayIntent:L.gpay;bPt.href=isA?L.paytmIntent:L.paytm;const done='/qr-done?orderId='+encodeURIComponent(${JSON.stringify(o.id)});dn.onclick=()=>location.href=done;setInterval(async()=>{try{const r=await fetch('/api/qr/orders/'+encodeURIComponent(${JSON.stringify(o.id)})+'/status');if((await r.json()).paymentStatus==='PAID')location.href=done;}catch{}},2500);</script></body></html>`);
+  res.type('html').send(`<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pay ₹${esc(Number(o.amount).toFixed(2))}</title><style>*{box-sizing:border-box}body{margin:0;padding:16px;background:#f2f6f5;font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}.card{background:#fff;padding:24px;border-radius:20px;text-align:center;max-width:390px;width:100%}.apps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.a{display:block;padding:12px;border-radius:10px;color:#fff;text-decoration:none;font-weight:800;font-size:14px}.pp{background:#5f259f}.gp{background:#1a73e8}.pt{background:#0284c7}.up{background:#0f766e}</style></head><body><div class="card"><div>${esc(shopName)} • Token</div><h1 style="margin:4px 0;color:#0f766e">#${esc(o.token)}</h1><p><b>₹${esc(Number(o.amount).toFixed(2))}</b></p><img src="${qr}" style="width:205px;height:205px"><p style="font-size:12.5px">UPI: <b>${esc(upiId)}</b></p><div class="apps"><a class="a pp" id="bPp" href="#">PhonePe</a><a class="a gp" id="bGp" href="#">GPay</a><a class="a pt" id="bPt" href="#">Paytm</a><a class="a up" href="${esc(links.upi)}">Any UPI</a></div><input id="utrBox" placeholder="12-digit UPI UTR / Ref No." style="width:100%;margin-top:10px;padding:10px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:13.5px"><button id="dn" style="width:100%;margin-top:10px;padding:12px;border:0;border-radius:10px;background:#10231e;color:#fff;font-weight:700">Payment Ho Gaya</button></div><script>const L=${JSON.stringify(links)},isA=/Android/i.test(navigator.userAgent);bPp.href=isA?L.phonepeIntent:L.phonepe;bGp.href=isA?L.gpayIntent:L.gpay;bPt.href=isA?L.paytmIntent:L.paytm;const done='/qr-done?orderId='+encodeURIComponent(${JSON.stringify(o.id)});dn.onclick=async()=>{const u=(utrBox.value||'').trim();if(u.length>=6){await fetch('/api/qr/orders/'+encodeURIComponent(${JSON.stringify(o.id)})+'/utr',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({utr:u})});}location.href=done;};setInterval(async()=>{try{const r=await fetch('/api/qr/orders/'+encodeURIComponent(${JSON.stringify(o.id)})+'/status');if((await r.json()).paymentStatus==='PAID')location.href=done;}catch{}},2500);</script></body></html>`);
 });
 
 app.get('/qr-done', (req, res) => {
