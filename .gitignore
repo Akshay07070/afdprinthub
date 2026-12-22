@@ -2,6 +2,7 @@
 uploads/
 qr-orders.json
 qr-settings.json
+qr-shops.json
+qr-plans.json
 deploy.zip
 .env
-server.js

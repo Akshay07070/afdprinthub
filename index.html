@@ -1,132 +1,21 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Print Desk</title>
-<style>
-:root{--bg:#f2f6f5;--ink:#10231e;--mut:#526962;--card:#fff;--ln:#d6e2dd;--ac:#0f766e;--ac2:#115e59;--soft:#e6f4f1}
-*{box-sizing:border-box}
-body{margin:0;padding:18px 12px 28px;background:radial-gradient(circle at top,#d8f0ea,var(--bg) 55%);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}
-.wrap{max-width:470px;margin:0 auto;background:var(--card);border:1px solid var(--ln);border-radius:22px;overflow:hidden;box-shadow:0 18px 40px rgba(16,35,30,.09)}
-.top{padding:20px;background:linear-gradient(135deg,#0c3531,var(--ac));color:#fff;display:flex;align-items:center;gap:12px}
-.logo{width:42px;height:42px;border-radius:13px;background:rgba(255,255,255,.16);display:grid;place-items:center;flex:none}
-.top h1{margin:0;font-size:18px;letter-spacing:-.01em}.top p{margin:3px 0 0;font-size:12px;opacity:.88}
-form{padding:18px}
-.drop{display:block;border:2px dashed #93bbb0;border-radius:15px;padding:18px 14px;text-align:center;background:var(--soft);cursor:pointer;margin-bottom:14px;transition:.15s}
-.drop.drag{border-color:var(--ac);background:#d5efe8}
-.drop strong{display:block;font-size:14px;margin-top:6px;word-break:break-word}.drop span{font-size:12px;color:var(--mut)}
-.drop input{display:none}
-.lbl{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:13px 0 6px;display:block}
-.pills{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.pill input{display:none}
-.pill span{display:block;padding:11px 10px;border:1.5px solid var(--ln);border-radius:12px;text-align:center;font-size:13px;font-weight:700;cursor:pointer;transition:.15s}
-.pill input:checked+span{border-color:var(--ac);background:var(--soft);color:var(--ac2);box-shadow:inset 0 0 0 1px var(--ac)}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-input[type=text],input[type=tel],input[type=number],select{width:100%;padding:10px 12px;border:1.5px solid var(--ln);border-radius:11px;font-size:14px;background:#fff;color:var(--ink)}
-input:focus,select:focus{outline:none;border-color:var(--ac)}
-.bar{margin-top:15px;padding:13px 14px;border-radius:13px;background:#f0f7f5;border:1px solid var(--ln);display:flex;justify-content:space-between;align-items:center;font-size:13px}
-.bar b{font-size:20px;color:var(--ac2)}
-.go{width:100%;margin-top:12px;padding:14px;border:0;border-radius:13px;background:var(--ac);color:#fff;font-size:15px;font-weight:800;cursor:pointer}
-.go:hover{background:var(--ac2)}.go:disabled{opacity:.6;cursor:wait}
-.err{display:none;margin:0 18px 18px;padding:11px 12px;border-radius:11px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:13px}
-.foot{padding:11px 18px 16px;text-align:center;font-size:11.5px;color:var(--mut)}
-</style>
-</head>
-<body>
-<div class="wrap">
-  <div class="top">
-    <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></div>
-    <div><h1 id="shopTitle">AFD Hub Print Center</h1><p>Upload document • Instant token • Cash or Online</p></div>
-  </div>
-  <form id="f" autocomplete="off">
-    <label class="drop" id="drop">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-      <strong id="fileName">Tap or drop PDF / JPG / PNG</strong>
-      <span id="fileMeta">Max size 20 MB</span>
-      <input id="fileInput" type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required>
-    </label>
-    <div class="row">
-      <div><label class="lbl">Name (optional)</label><input type="text" name="customerName" maxlength="60" placeholder="Your name"></div>
-      <div><label class="lbl">Mobile (10 digits)</label><input type="tel" name="phone" pattern="[0-9]{10}" maxlength="10" placeholder="9876543210"></div>
-    </div>
-    <span class="lbl">Print Color</span>
-    <div class="pills">
-      <label class="pill"><input type="radio" name="colorType" value="bw" checked><span>Black &amp; White</span></label>
-      <label class="pill"><input type="radio" name="colorType" value="color"><span>Color Print</span></label>
-    </div>
-    <span class="lbl">Sides</span>
-    <div class="pills">
-      <label class="pill"><input type="radio" name="sides" value="single" checked><span>Single Side</span></label>
-      <label class="pill"><input type="radio" name="sides" value="double"><span>Double Side</span></label>
-    </div>
-    <div class="row">
-      <div><label class="lbl">Pages</label><input id="pages" type="number" name="pages" value="1" min="1" max="500" required></div>
-      <div><label class="lbl">Copies</label><input id="copies" type="number" name="copies" value="1" min="1" max="100" required></div>
-    </div>
-    <label class="lbl">Paper Size</label>
-    <select name="paperSize"><option value="A4">A4</option><option value="Legal">Legal</option><option value="Photo">Photo</option></select>
-    <span class="lbl">Payment Option</span>
-    <div class="pills">
-      <label class="pill"><input type="radio" name="paymentMethod" value="CASH" checked><span>Cash at Desk</span></label>
-      <label class="pill"><input type="radio" name="paymentMethod" value="ONLINE"><span>Online Pay</span></label>
-    </div>
-    <div class="bar"><span id="rateInfo">1p × 1c @ ₹2/page</span><b id="totalTxt">₹2.00</b></div>
-    <button class="go" id="goBtn" type="submit">Send Print • ₹2.00</button>
-  </form>
-  <div class="err" id="err"></div>
-  <div class="foot">Files auto-delete after printing • Show token at counter</div>
-</div>
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Print Desk</title>
+<style>:root{--bg:#f2f6f5;--ink:#10231e;--mut:#526962;--card:#fff;--ln:#d6e2dd;--ac:#0f766e;--ac2:#115e59;--soft:#e6f4f1}*{box-sizing:border-box}body{margin:0;padding:18px 12px;background:radial-gradient(circle at top,#d8f0ea,var(--bg) 55%);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}.wrap{max-width:460px;margin:0 auto;background:var(--card);border:1px solid var(--ln);border-radius:20px;overflow:hidden;box-shadow:0 16px 36px rgba(16,35,30,.08)}.top{padding:18px 20px;background:linear-gradient(135deg,#0c3531,var(--ac));color:#fff}.top h1{margin:0;font-size:18px}.top p{margin:3px 0 0;font-size:12px;opacity:.88}form{padding:18px}.drop{display:block;border:2px dashed #93bbb0;border-radius:14px;padding:16px;text-align:center;background:var(--soft);cursor:pointer;margin-bottom:12px}.drop input{display:none}.lbl{font-size:11.5px;font-weight:700;text-transform:uppercase;color:var(--mut);margin:12px 0 5px;display:block}.pills,.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pill input{display:none}.pill span{display:block;padding:10px;border:1.5px solid var(--ln);border-radius:11px;text-align:center;font-size:13px;font-weight:700;cursor:pointer}.pill input:checked+span{border-color:var(--ac);background:var(--soft);color:var(--ac2)}input[type=text],input[type=tel],input[type=number],select{width:100%;padding:10px;border:1.5px solid var(--ln);border-radius:10px;font-size:14px;background:#fff}.bar{margin-top:14px;padding:12px 14px;border-radius:12px;background:#f0f7f5;border:1px solid var(--ln);display:flex;justify-content:space-between;align-items:center;font-size:13px}.bar b{font-size:19px;color:var(--ac2)}.go{width:100%;margin-top:12px;padding:13px;border:0;border-radius:12px;background:var(--ac);color:#fff;font-size:15px;font-weight:800;cursor:pointer}.err{display:none;margin:0 18px 18px;padding:11px;border-radius:10px;background:#fef2f2;color:#b91c1c;font-size:13px}</style></head><body>
+<div class="wrap"><div class="top"><h1 id="shopTitle">AFD Hub Print Center</h1><p>Upload PDF / JPG / PNG • Instant token • UPI or Cash</p></div>
+<form id="f" autocomplete="off"><label class="drop"><strong id="fileName">Tap or drop file (max 20 MB)</strong><div id="fileMeta" style="font-size:12px;color:#526962">PDF, JPG, PNG</div><input id="fileInput" type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required></label>
+<div class="row"><div><label class="lbl">Name</label><input type="text" name="customerName" maxlength="60" placeholder="Optional"></div><div><label class="lbl">Mobile</label><input type="tel" name="phone" pattern="[0-9]{10}" maxlength="10" placeholder="10 digits"></div></div>
+<span class="lbl">Color</span><div class="pills"><label class="pill"><input type="radio" name="colorType" value="bw" checked><span>Black &amp; White</span></label><label class="pill"><input type="radio" name="colorType" value="color"><span>Color</span></label></div>
+<span class="lbl">Sides</span><div class="pills"><label class="pill"><input type="radio" name="sides" value="single" checked><span>Single Side</span></label><label class="pill"><input type="radio" name="sides" value="double"><span>Double Side</span></label></div>
+<div class="row"><div><label class="lbl">Pages</label><input id="pages" type="number" name="pages" value="1" min="1" max="500" required></div><div><label class="lbl">Copies</label><input id="copies" type="number" name="copies" value="1" min="1" max="100" required></div></div>
+<label class="lbl">Paper</label><select name="paperSize"><option value="A4">A4</option><option value="Legal">Legal</option><option value="Photo">Photo</option></select>
+<span class="lbl">Payment</span><div class="pills"><label class="pill"><input type="radio" name="paymentMethod" value="CASH" checked><span>Cash at Desk</span></label><label class="pill"><input type="radio" name="paymentMethod" value="ONLINE"><span>Online UPI Pay</span></label></div>
+<div class="bar"><span id="rateInfo">1p × 1c @ ₹2/page</span><b id="totalTxt">₹2.00</b></div>
+<button class="go" id="goBtn" type="submit">Send Print • ₹2.00</button></form><div class="err" id="err"></div></div>
 <script>
-const API = "https://hostingersite.com";
-let rates = { bwSingle: 2, bwDouble: 3, colorSingle: 10, colorDouble: 18 };
-const val = (n) => (document.querySelector('input[name="' + n + '"]:checked') || {}).value;
-function sync() {
-  const c = val('colorType'), s = val('sides');
-  const p = Math.min(500, Math.max(1, parseInt(pages.value, 10) || 1));
-  const k = Math.min(100, Math.max(1, parseInt(copies.value, 10) || 1));
-  const u = c === 'color' ? (s === 'double' ? rates.colorDouble : rates.colorSingle) : (s === 'double' ? rates.bwDouble : rates.bwSingle);
-  const t = (p * k * u).toFixed(2);
-  rateInfo.textContent = p + 'p × ' + k + 'c @ ₹' + u + '/page';
-  totalTxt.textContent = '₹' + t;
-  goBtn.textContent = (val('paymentMethod') === 'ONLINE' ? 'Pay & Send • ₹' : 'Send Print • ₹') + t;
-}
-function showFile(fl) {
-  if (!fl) return;
-  fileName.textContent = fl.name;
-  fileMeta.textContent = (fl.size / 1024 / 1024).toFixed(2) + ' MB selected';
-}
-drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('drag'); };
-drop.ondragleave = () => drop.classList.remove('drag');
-drop.ondrop = (e) => {
-  e.preventDefault();
-  drop.classList.remove('drag');
-  if (e.dataTransfer.files.length) {
-    fileInput.files = e.dataTransfer.files;
-    showFile(e.dataTransfer.files[0]);
-  }
-};
-fileInput.onchange = () => showFile(fileInput.files[0]);
-fetch(API + '/api/qr/settings').then((r) => r.json()).then((d) => {
-  if (d.shopName) shopTitle.textContent = d.shopName;
-  if (d.rates) rates = d.rates;
-  sync();
-}).catch(sync);
-f.onchange = sync; f.oninput = sync;
-f.onsubmit = async (e) => {
-  e.preventDefault();
-  err.style.display = 'none';
-  goBtn.disabled = true;
-  goBtn.textContent = 'Uploading...';
-  try {
-    const r = await fetch(API + '/api/qr/orders', { method: 'POST', body: new FormData(f) });
-    const d = await r.json();
-    if (!r.ok || !d.success) throw new Error(d.error || 'Order failed');
-    location.href = d.checkoutUrl || ((API || '') + '/qr-done?orderId=' + encodeURIComponent(d.order.id));
-  } catch (ex) {
-    err.textContent = ex.message;
-    err.style.display = 'block';
-  } finally { goBtn.disabled = false; sync(); }
-};
-</script>
-</body>
-</html>
+const API="https://cubic-mediumorchid-mule-83.hostingersite.com";let rates={bwSingle:2,bwDouble:3,colorSingle:10,colorDouble:18};
+const val=(n)=>(document.querySelector('input[name="'+n+'"]:checked')||{}).value;
+function sync(){const c=val('colorType'),s=val('sides'),p=Math.max(1,parseInt(pages.value,10)||1),k=Math.max(1,parseInt(copies.value,10)||1),u=c==='color'?(s==='double'?rates.colorDouble:rates.colorSingle):(s==='double'?rates.bwDouble:rates.bwSingle),t=(p*k*u).toFixed(2);rateInfo.textContent=p+'p × '+k+'c @ ₹'+u+'/page';totalTxt.textContent='₹'+t;goBtn.textContent=(val('paymentMethod')==='ONLINE'?'Pay & Send • ₹':'Send Print • ₹')+t;}
+fileInput.onchange=()=>{const fl=fileInput.files[0];if(!fl)return;fileName.textContent=fl.name;fileMeta.textContent=(fl.size/1024/1024).toFixed(2)+' MB';};
+fetch(API+"/api/qr/settings").then(r=>r.json()).then(d=>{if(d.shopName)shopTitle.textContent=d.shopName;if(d.rates)rates=d.rates;sync();}).catch(sync);
+f.onchange=sync;f.oninput=sync;
+f.onsubmit=async(e)=>{e.preventDefault();err.style.display='none';goBtn.disabled=true;try{const r=await fetch(API+"/api/qr/orders",{method:'POST',body:new FormData(f)});const d=await r.json();if(!r.ok||!d.success)throw new Error(d.error||'Failed');location.href=d.payUrl||((API||'')+'/qr-done?orderId='+encodeURIComponent(d.order.id));}catch(ex){err.textContent=ex.message;err.style.display='block';}finally{goBtn.disabled=false;sync();}};
+</script></body></html>
