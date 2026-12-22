@@ -11,11 +11,8 @@ app.set('trust proxy', 1);
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
-const BACKEND_URL = (
-  process.env.SITE_BASE_URL ||
-  'https://hostingersite.com'
-).trim().replace(/\/+$/, '');
-const CUSTOMER_URL = 'https://hostingersite.com/qr-print';
+const BACKEND_URL = 'https://cubic-mediumorchid-mule-83.hostingersite.com';
+const CUSTOMER_URL = 'https://cubic-mediumorchid-mule-83.hostingersite.com/qr-print';
 const GITHUB_ORIGIN = (
   process.env.GITHUB_ORIGIN || 'https://github.io'
 ).trim().replace(/\/+$/, '');
@@ -430,13 +427,12 @@ app.patch('/api/super/shops/:slug', requireAdmin, (req, res) => {
 app.get('/api/s/:slug/info', (req, res) => { const shop = getShop(req.params.slug); if (!shop) return res.status(404).json({ error: 'Shop nahi mili' }); res.json({ shopName: shop.shopName, rates: shop.rates, live: isShopLive(shop) }); });
 app.post('/api/s/:slug/orders', (req, res) => { const shop = getShop(req.params.slug); if (!isShopLive(shop)) return res.status(403).json({ success: false, error: 'Plan paused/expired' }); saveOrder({ req, shopSlug: shop.slug, shopUpi: shop.upiId, rates: shop.rates, res }); });
 app.get('/s/:slug', (req, res) => { const shop = getShop(req.params.slug); if (!shop) return res.status(404).send('Shop nahi mili.'); if (!isShopLive(shop)) return res.status(403).send('Plan expired/paused.'); res.setHeader('Cache-Control', 'no-store'); res.type('html').send(customerHtml('', `/api/s/${shop.slug}/info`, `/api/s/${shop.slug}/orders`)); });
-app.get('/shop-qr/:slug', async (req, res) => { const shop = getShop(req.params.slug); if (!shop) return res.status(404).send('Shop nahi mili.'); const url = `${BACKEND_URL}/s/${shop.slug}`; res.type('html').send(qrCardHtml(shop.shopName, url, await QRCode.toDataURL(url, { width: 380, margin: 2 }))); });
-
-app.get('/api/owner/:slug/orders', requireOwner, (req, res) => res.json(readJson(DATA_FILE).filter((o) => (o.shopSlug || 'afd-hub') === req.shop.slug)));
-app.get('/api/owner/:slug/files/:name', requireOwner, (req, res) => {
-  const fp = path.join(UPLOAD_DIR, path.basename(req.params.name));
-  if (!fp.startsWith(UPLOAD_DIR + path.sep) || !fs.existsSync(fp)) return res.status(404).end();
-  res.sendFile(fp);
+app.get('/shop-qr/:slug', async (req, res) => {
+  const shop = getShop(req.params.slug);
+  if (!shop) return res.status(404).send('Shop nahi mili.');
+  const url = 'https://cubic-mediumorchid-mule-83.hostingersite.com/qr-print';
+  res.setHeader('Cache-Control', 'no-store');
+  res.type('html').send(qrCardHtml(shop.shopName, url, await QRCode.toDataURL(url, { width: 380, margin: 2 })));
 });
 app.put('/api/owner/:slug/settings', requireOwner, (req, res) => {
   const list = readJson(SHOPS_FILE);
