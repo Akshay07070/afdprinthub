@@ -51,7 +51,7 @@ const writeJson = (f, d) => {
 
 const DEFAULT_CF_APP_ID = (process.env.CASHFREE_APP_ID || '').trim();
 const DEFAULT_CF_SECRET = (process.env.CASHFREE_SECRET_KEY || '').trim();
-const CF_SDK = 'https://sdk.cashfree.com/js/v3/cashfree.js';
+const CF_SDK = 'https://cashfree.com';
 
 if (!fs.existsSync(DATA_FILE)) writeJson(DATA_FILE, []);
 if (!fs.existsSync(UPGRADE_FILE)) writeJson(UPGRADE_FILE, []);
@@ -131,7 +131,7 @@ function getCashfreeConfig(shop = null) {
     useShop ? (shop.cfEnv || s.cfEnv || 'SANDBOX') : (process.env.CASHFREE_ENV || s.cfEnv || 'SANDBOX')
   ).trim().toUpperCase();
   const env = appId.startsWith('TEST') ? 'SANDBOX' : (rawEnv === 'PROD' ? 'PROD' : 'SANDBOX');
-  const api = env === 'PROD' ? 'https://api.cashfree.com/pg' : 'https://sandbox.cashfree.com/pg';
+  const api = env === 'PROD' ? 'https://cashfree.com' : 'https://cashfree.com';
   return { appId, secret, env, api, ready: Boolean(appId && secret), source: useShop ? 'SHOP' : 'PLATFORM' };
 }
 
