@@ -244,7 +244,7 @@ input[type=text],input[type=tel],input[type=number],select{width:100%;padding:10
     <div><h1 id="shopTitle">AFD Hub Print Center</h1><p>Scan &amp; Upload • Instant Token • Cashfree Online or Cash</p></div>
     <a class="prem-pill" href="/premium">★ Premium</a>
   </div>
-  <form id="f" autocomplete="off">
+  <form id="f" autocomplete="off" novalidate>
     <label class="drop"><strong id="fileName">Tap or drop file (max 20 MB)</strong><div id="fileMeta" style="font-size:12px;color:#526962">PDF, JPG, PNG</div><input id="fileInput" type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required></label>
     <div class="row"><div><label class="lbl">Name</label><input type="text" name="customerName" maxlength="60" placeholder="Optional"></div><div><label class="lbl">Mobile</label><input type="tel" name="phone" pattern="[0-9]{10}" maxlength="10" placeholder="10 digits"></div></div>
     <span class="lbl">Color</span><div class="pills"><label class="pill"><input type="radio" name="colorType" value="bw" checked><span>Black &amp; White</span></label><label class="pill"><input type="radio" name="colorType" value="color"><span>Color</span></label></div>
@@ -277,6 +277,7 @@ f.onchange=sync;f.oninput=sync;
 f.onsubmit=async(e)=>{
   e.preventDefault();
   err.style.display='none';
+  if(!fileInput.files||!fileInput.files.length){err.textContent='Pehle PDF, JPG ya PNG file select karein.';err.style.display='block';return;}
   goBtn.disabled=true;
   try{
     const r=await fetch(API+${JSON.stringify(orderPath)},{method:'POST',body:new FormData(f)});
