@@ -131,7 +131,7 @@ function getCashfreeConfig(shop = null) {
     useShop ? (shop.cfEnv || s.cfEnv || 'SANDBOX') : (process.env.CASHFREE_ENV || s.cfEnv || 'SANDBOX')
   ).trim().toUpperCase();
   const env = appId.startsWith('TEST') ? 'SANDBOX' : (rawEnv === 'PROD' ? 'PROD' : 'SANDBOX');
-  const api = env === 'PROD' ? 'https://cashfree.com' : 'https://cashfree.com';
+  const api = env === 'PROD' ? 'https://api.cashfree.com/pg' : 'https://sandbox.cashfree.com/pg';
   return { appId, secret, env, api, ready: Boolean(appId && secret), source: useShop ? 'SHOP' : 'PLATFORM' };
 }
 
