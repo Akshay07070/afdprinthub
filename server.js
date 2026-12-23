@@ -121,22 +121,16 @@ const isShopLive = (shop) => Boolean(shop && shop.active && Date.parse(shop.expi
 function getCashfreeConfig(shop = null) {
   const s = readJson(SETTINGS_FILE);
   const useShop = Boolean(shop && shop.cfAppId && shop.cfSecret);
-  const appId = String(
-    useShop ? shop.cfAppId : (process.env.CASHFREE_APP_ID || s.cfAppId || DEFAULT_CF_APP_ID)
-  ).trim();
-  const secret = String(
-    useShop ? shop.cfSecret : (process.env.CASHFREE_SECRET_KEY || s.cfSecret || DEFAULT_CF_SECRET)
-  ).trim();
-  const rawEnv = String(
-    useShop ? (shop.cfEnv || s.cfEnv || 'SANDBOX') : (process.env.CASHFREE_ENV || s.cfEnv || 'SANDBOX')
-  ).trim().toUpperCase();
+  const appId = String(useShop ? shop.cfAppId : (process.env.CASHFREE_APP_ID || s.cfAppId || DEFAULT_CF_APP_ID)).trim();
+  const secret = String(useShop ? shop.cfSecret : (process.env.CASHFREE_SECRET_KEY || s.cfSecret || DEFAULT_CF_SECRET)).trim();
+  const rawEnv = String(useShop ? (shop.cfEnv || s.cfEnv || 'SANDBOX') : (process.env.CASHFREE_ENV || s.cfEnv || 'SANDBOX')).trim().toUpperCase();
   const env = appId.startsWith('TEST') ? 'SANDBOX' : (rawEnv === 'PROD' ? 'PROD' : 'SANDBOX');
   const api = env === 'PROD' ? 'https://api.cashfree.com/pg' : 'https://sandbox.cashfree.com/pg';
   return { appId, secret, env, api, ready: Boolean(appId && secret), source: useShop ? 'SHOP' : 'PLATFORM' };
 }
 
 async function createCfSession({ cfg, orderId, amount, note, customerName, phone, returnUrl }) {
-  const res = await fetch(`${cfg.api}/orders`, {
+  const res = await fetch(cfg.api + '/orders', {
     method: 'POST',
     headers: {
       'x-client-id': cfg.appId,
@@ -150,25 +144,27 @@ async function createCfSession({ cfg, orderId, amount, note, customerName, phone
       order_currency: 'INR',
       order_note: String(note || 'Print Desk Order').slice(0, 120),
       customer_details: {
-        customer_id: `cust_${String(orderId).replace(/[^a-zA-Z0-9_-]/g, '').slice(-24)}`,
+        customer_id: 'cust_' + String(orderId).replace(/[^a-zA-Z0-9_-]/g, '').slice(-24),
         customer_name: String(customerName || 'Walk-in').slice(0, 60),
         customer_phone: (phone && String(phone).length === 10) ? String(phone) : '9999999999',
       },
       order_meta: {
         return_url: returnUrl,
-        notify_url: `${BACKEND_URL}/api/qr/webhooks/cashfree`,
+        notify_url: 'https://cubic-mediumorchid-mule-83.hostingersite.com/api/qr/webhooks/cashfree',
       },
     }),
   });
-  const data = await res.json();
+  const raw = await res.text();
+  let data = {};
+  try { data = JSON.parse(raw); } catch { throw new Error("Cashfree non-JSON (" + res.status + ") from " + cfg.api); }
   if (!res.ok || !data.payment_session_id) {
-    throw new Error(data.message || 'Cashfree order create nahi ho saka');
+    throw new Error(data.message || ('Cashfree HTTP ' + res.status));
   }
   return data.payment_session_id;
 }
 
 async function fetchCfOrderStatus(cfg, orderId) {
-  const res = await fetch(`${cfg.api}/orders/${encodeURIComponent(orderId)}`, {
+  const res = await fetch(cfg.api + '/orders/' + encodeURIComponent(orderId), {
     headers: {
       'x-client-id': cfg.appId,
       'x-client-secret': cfg.secret,
