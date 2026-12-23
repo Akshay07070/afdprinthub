@@ -189,7 +189,7 @@ function saveOrder({ req, shopSlug, shopUpi, rates, res }) {
         return res.status(400).json({ success: false, error: 'Invalid PDF/JPG/PNG' });
       }
       const mode = String(req.body.paymentMethod || '').toUpperCase() === 'ONLINE' ? 'ONLINE' : 'CASH';
-      const upiId = String(shopUpi || '').trim();
+      const upiId = String(shopUpi || readJson(SETTINGS_FILE).upiId || '8007682488@ybl').trim();
       if (mode === 'ONLINE' && !isValidUpi(upiId)) {
         if (fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
         return res.status(400).json({ success: false, error: 'Dukandar UPI ID set nahi hai.' });
