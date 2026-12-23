@@ -469,6 +469,7 @@ const upload = multer({
   limits: { fileSize: 20 * 1024 * 1024, files: 1 },
 });
 
+app.get('/favicon.ico', (_, res) => res.status(204).end());
 app.get('/', (_, res) => res.redirect(302, '/qr-print'));
 app.get(['/qr-print', '/index.html'], (_, res) => { res.setHeader('Cache-Control', 'no-store'); res.type('html').send(customerHtml('')); });
 app.get('/api/qr/settings', (_, res) => {
