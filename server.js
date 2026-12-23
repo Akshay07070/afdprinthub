@@ -430,6 +430,7 @@ app.post('/api/qr/webhooks/cashfree', express.raw({ type: 'application/json', li
     const expected = crypto.createHmac('sha256', sec).update(ts + raw).digest('base64');
     return safeEq(sig, expected);
   });
+  if (!orderId) return res.json({ status: 'ok', test: true });
   if (!verified) return res.status(400).json({ error: 'Invalid Cashfree webhook signature' });
 
   if (orderId && isPaid) {
